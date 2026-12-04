@@ -296,3 +296,73 @@ test('timings: no file or no stamps fails with a clear message', () => {
   assert.equal(empty.status, 1);
   assert.match(empty.stderr, /no stamps/);
 });
+
+test('acceptance: freeze refuses when an AC id has no test, and writes nothing', () => {
+  const dir = repo();
+  fs.mkdirSync(path.join(dir, 'tests'));
+  fs.writeFileSync(path.join(dir, 'tests', 'a.test.js'), "test('AC1: saves the invoice', () => {});\n// AC30 is another criterion\n");
+  const r = run(['acceptance', 'freeze', 'AC1,AC3', 'tests/a.test.js'], { cwd: dir });
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.trim(), 'AC3 missing');
+  assert.equal(fs.existsSync(path.join(dir, '.git', 'harnex-acceptance.json')), false);
+  assert.match(run(['acceptance', 'check'], { cwd: dir }).stderr, /nothing frozen/);
+});
+
+test('acceptance: ids match in any case inside snake_case names, never inside a longer number or word', () => {
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, 't.py'), 'def test_ac2_rejects_empty():\n    pass\n# PAC1 AC10\n');
+  assert.equal(run(['acceptance', 'freeze', 'ac2', 't.py'], { cwd: dir }).status, 0);
+  const r = run(['acceptance', 'freeze', 'AC1', 't.py'], { cwd: dir });
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.trim(), 'AC1 missing');
+  assert.match(run(['acceptance', 'freeze', 'J1', 't.py'], { cwd: dir }).stderr, /not an acceptance id/);
+});
+
+test('acceptance: check passes on unchanged tests, fails on an edited, deleted or AC-stripped file', () => {
+  const dir = repo();
+  const a = path.join(dir, 'a.test.js');
+  const b = path.join(dir, 'b.test.js');
+  fs.writeFileSync(a, "test('AC1 total is 42', () => expect(total()).toBe(42));\n");
+  fs.writeFileSync(b, "test('AC2 empty list', () => {});\n");
+  const frozen = run(['acceptance', 'freeze', 'AC1,AC2', 'a.test.js', 'b.test.js'], { cwd: dir });
+  assert.equal(frozen.status, 0, frozen.stderr);
+  const sub = path.join(dir, 'sub');
+  fs.mkdirSync(sub);
+  assert.equal(run(['acceptance', 'check'], { cwd: sub }).status, 0);
+  fs.writeFileSync(a, "test('AC1 total is 41', () => expect(total()).toBe(41));\n");
+  fs.rmSync(b);
+  const r = run(['acceptance', 'check'], { cwd: dir });
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.stdout.trim().split('\n'), ['a.test.js changed', 'b.test.js missing', 'AC2 missing']);
+});
+
+test('acceptance: needs a mode, ids and files', () => {
+  const dir = repo();
+  assert.equal(run(['acceptance'], { cwd: dir }).status, 1);
+  assert.equal(run(['acceptance', 'freeze', 'AC1'], { cwd: dir }).status, 1);
+  assert.match(run(['acceptance', 'freeze', 'AC1', 'nope.js'], { cwd: dir }).stderr, /not found/);
+});
+
+test('acceptance: a freeze is shared with the repo\'s worktrees, and clear drops it', () => {
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, 'a.test.js'), "test('AC1 adds', () => {});\n");
+  execFileSync('git', ['add', 'a.test.js'], { cwd: dir });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'wip'], { cwd: dir });
+  assert.equal(run(['acceptance', 'freeze', 'AC1', 'a.test.js'], { cwd: dir }).status, 0);
+  const wt = path.join(tmp(), 'wt');
+  execFileSync('git', ['worktree', 'add', '-q', '--detach', wt], { cwd: dir });
+  const inWt = run(['acceptance', 'check'], { cwd: wt });
+  assert.equal(inWt.status, 0, inWt.stderr);
+  assert.equal(run(['acceptance', 'clear'], { cwd: dir }).status, 0);
+  assert.match(run(['acceptance', 'check'], { cwd: dir }).stderr, /nothing frozen/);
+  assert.equal(run(['acceptance', 'clear'], { cwd: dir }).status, 0, 'clear with nothing frozen is fine');
+});
+
+test('acceptance: freeze refuses files outside the repo and directories', () => {
+  const dir = repo();
+  const outside = path.join(tmp(), 'x.test.js');
+  fs.writeFileSync(outside, 'AC1\n');
+  assert.match(run(['acceptance', 'freeze', 'AC1', outside], { cwd: dir }).stderr, /outside the repo/);
+  fs.mkdirSync(path.join(dir, 'tests'));
+  assert.match(run(['acceptance', 'freeze', 'AC1', 'tests'], { cwd: dir }).stderr, /not found/);
+});

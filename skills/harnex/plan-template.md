@@ -23,14 +23,24 @@ Directly under the H1: `**Status:** Draft | **Owner:** harnex | **Updated:**
 - `Journeys:` one line per end-user journey the change builds or alters,
   ids `J1`, `J2`... (multi-repo: `<entry>` is `<repo>:<entry>`, the repo that owns
   the journey): `J<n> | <actor> | <entry> | <steps> | states: <happy,
-  empty, error, loading as they apply> | ui: yes|no | src: <AC cited |
-  requirement | code>`. Source order: every acceptance criterion a user can
-  exercise maps to a journey; with none given, each functionality the
-  requirement states; with neither, the user-reachable behavior the change
-  adds or alters in code (route, handler, control), cited by `path:line`. A
+  empty, error, loading as they apply> | ui: yes|no | src: <AC1,AC2...>`.
+  Every `AC<n>` a user can exercise maps to a journey. A journey comes from
+  the `Acceptance:` lines, never from the code: a user-reachable behavior the
+  change adds or alters that no AC covers is a missing criterion, so add it
+  to `Acceptance:` as `(draft)` for the developer to confirm at the brief. A
   journey backed by an endpoint with no screen is `ui: no`. Backend-only
   change with no user-visible journey: "none". The gates walk exactly this list
   (standards.md "Journeys")
+- `Acceptance:` one line per acceptance criterion you were given, else per
+  outcome the requirement states (a bug: its expected result), ids `AC1`,
+  `AC2`...: `AC<n> | <the criterion, verbatim> (src: <issue | text | draft>) |
+  given <state>, when <action>, then <observable result> | test: <path (new)>
+  <name carrying AC<n>> (multi-repo: `<repo>:<path>`) | <J<n> | no journey>`. Write these from the
+  requirement before you read code for the approach; the `then` is what the
+  requirement expects, never what the code does today. The acceptance tests
+  are written from these lines and frozen before any code (standards.md
+  "Acceptance tests first"). `none` only for a change with no behavior
+  change
 - `Live smoke:` the headline user action of the change, run once through the
   real entry point with nothing faked at the host edge, and the effect to
   assert (standards.md "Live smoke"); or `none: <reason>` when nothing is
@@ -48,8 +58,8 @@ Directly under the H1: `**Status:** Draft | **Owner:** harnex | **Updated:**
   files, so later phases don't re-explore
 - validation plan: tier (IMPACTED or FULL) with a one-line reason, exact test
   commands, e2e flows, the manual browser flow to walk, test-first order
-- `Done checks:` one item per acceptance criterion you were given (cite
-  it), plus your own definition-of-done items, each with its proof (standards.md
+- `Done checks:` each `AC<n>` is a done check proven by its acceptance test
+  (not repeated here); add your own definition-of-done items, each with its proof (standards.md
   "Done checks"): a test name, a command and its expected result, or a
   browser step and what must render. The WP that wires a piece in (the last WP
   of a dependency chain, or the only WP) has a done check with one test

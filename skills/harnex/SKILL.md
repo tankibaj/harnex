@@ -47,7 +47,9 @@ the rest is the requirement. The same file runs when the developer picks
 Before choosing the flow, build the requirement per
 `input.md`: plain text (enough on its own), an issue URL, or both. Every
 phase gets that requirement and its acceptance criteria verbatim; the
-planner turns each criterion into a `Done checks:` item. A text-versus-issue
+planner turns each criterion into an `Acceptance:` line (`AC<n>`, with the
+result the requirement expects), and the acceptance tests are written from
+those lines before any code (standards.md "Acceptance tests first"). A text-versus-issue
 conflict is an open question (`/harnex`, Plan: doc). Criteria agreed as a
 draft: show them with the plan; nothing selected for an issue-only input:
 stop and ask for the goal.
@@ -123,7 +125,8 @@ overrides it.
 
 **Run start**, both flows, before the plan: `node <this skill's
 folder>/harnex.mjs untracked save` (the baseline Completion compares
-against); `/harnex` also runs `stamp --reset run start` (report.md "Timings"), so
+against) and `node <this skill's folder>/harnex.mjs acceptance clear` (an
+earlier run's frozen tests are never checked against this one); `/harnex` also runs `stamp --reset run start` (report.md "Timings"), so
 an earlier run's lines never mix in. One run per checkout at a time: the
 timings file and the untracked baseline are one file each. Run every
 `harnex.mjs` command from the target repo, by the script's absolute path: never
@@ -184,12 +187,16 @@ answer, so you ask before the planner:
    still does.
 
 ## Quick
-1. Plan it yourself: the change, the root cause (bugs), the test that
-   proves it, the UI scope, the journeys (the planner's `Journeys:` format,
+1. Plan it yourself: the change, the root cause (bugs), the `Acceptance:`
+   lines (from the requirement, before you read code for the approach), the UI scope, the journeys (the planner's `Journeys:` format,
    standards.md "UI and UX review"), the live smoke (standards.md "Live smoke"); only the core fields of `plan-template.md` that a small change needs, no more. Show it as the brief (brief.md) and wait for
    "Looks good". Then branch off the default branch if on it.
-2. Bugs and new behavior: write the test, show it failing, then the change.
-3. Run the profile's impacted tests, lint, typecheck, and the secret scan
+2. Bugs and new behavior: write the acceptance tests from the `Acceptance:`
+   lines alone, show each failing, freeze them (`node <this skill's
+   folder>/harnex.mjs acceptance freeze <AC ids> <test files>`), then the
+   change. Never edit a frozen test to get green.
+3. Run `acceptance check` (exit 1 fails the run: standards.md "Acceptance
+   tests first"), then the profile's impacted tests, lint, typecheck, and the secret scan
    yourself; add smoke if a smoke-covered path is touched. Run the live
    smoke for real (it cannot run: list it under `Not verified:`, never
    swap in a faked-boundary test). Webapps: walk every journey, each state. `Tier: full`: spawn `harnex:validator` on the
@@ -253,7 +260,17 @@ answer, so you ask before the planner:
 2. **Implement** (`harnex:implementer`; stamp `implement start` before the
    first spawn and `implement end` after the last merge), in this order:
    - **a. Branch** first, in every target repo, and note each repo's HEAD
-     there as `<start>`.
+     there as `<start>`. Then the **acceptance tests**, before any WP
+     (standards.md "Acceptance tests first"; skip on `Acceptance: none`):
+     spawn one fresh `harnex:implementer` in acceptance mode per repo, with
+     the plan (path, or the chat plan verbatim), the `AC<n>` ids whose tests
+     live in that repo, and no WP doc. It writes only test files and returns
+     them failing. Freeze them from that repo with those ids: `node <this
+     skill's folder>/harnex.mjs acceptance freeze <AC ids> <test files>`; exit
+     1 prints the ids with no test, which go back to that implementer once.
+     A sequence freezes, per change, only the ids that change delivers.
+     Commit them (`git add -- <files>`, `git commit -qm "wip: acceptance
+     tests" -- <files>`) so every WP worktree holds them.
    - **b. Spawn.** Input: the plan (path, or the chat plan verbatim) and its
      WP path. One implementer per WP (no WPs: one implementer). WPs the
      planner marks `parallel: yes` in the same repo run concurrently, each
@@ -377,8 +394,8 @@ could not as `Not verified:`; no helper check. No `Journeys:` line
   fix gets one more `harnex:implementer` attempt on the last row of "Models
   and effort", then "Escalate and wait".
 - **Escalate and wait** instead of fixing when a finding is CRITICAL, a fix
-  would change scope, architecture, a public contract, or an existing test
-  the plan doesn't name, a new dependency is copyleft, or the plan doesn't
+  would change scope, architecture, a public contract, a frozen acceptance
+  test, or an existing test the plan doesn't name, a new dependency is copyleft, or the plan doesn't
   settle the call. Present finding, options, recommendation.
 - **Fix:** Quick, or a few lines outside any risk area with no failing
   test: fix it yourself. Otherwise route each failure and finding to the
@@ -476,7 +493,11 @@ AskUserQuestion is unavailable.
 - Never run the UI reviewer on a failing build or alongside another browser
   session.
 - Green by loosening a test is not green (standards.md "Tests are the
-  goalposts").
+  goalposts"), and neither is green by rewriting an acceptance test to fit
+  the code: `acceptance check` catches it.
+- Acceptance and journey tests come from the plan, never from the code that
+  was built. A journey or acceptance test written after the implementation
+  proves only that the code does what it does.
 - Diff against `<base>` from `origin/HEAD`, never a hardcoded branch.
 - A NICE-TO-HAVE never opens a round; three rounds of polish is the failure
   mode the cap exists for.

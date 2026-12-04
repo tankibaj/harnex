@@ -46,6 +46,13 @@ Worktrees per `worktrees.md`, kind `explore`, id the approach letter
 rev-parse HEAD` once; every later `<base>` is that SHA, and it is `<from>`
 for every worktree. Clear the leftovers first ("Leftovers").
 
+The acceptance tests come first and are shared, since every approach meets
+the same requirement (SKILL.md "/harnex" step 2a): one acceptance-mode
+`harnex:implementer` in `<main>`, then `acceptance freeze` there; they stay
+uncommitted in `<main>`. After each "Create", copy them into that worktree
+at the same paths, so its "Commit" carries them unchanged; tell each
+implementer they are frozen.
+
 Per picked approach X: "Create". In one message, one `harnex:implementer`
 per worktree, with the shared requirement and only its own plan (`Plan:
 doc`: its plan doc path). When each returns: "Commit". A failed
@@ -77,7 +84,10 @@ simplest). Ask: keep one (one option per approach), or Other: refine
 ## 5. Keep one
 1. Check `git -C <wt-kept> log -1` shows the wip commit, then
    `git -C <main> worktree remove --force <wt-kept>`.
-2. In `<main>` (still clean bar the plan docs, still at `<base>`): `git checkout -b <feature
+2. In `<main>` (still clean bar the plan docs and the frozen acceptance
+   tests, still at `<base>`): delete `<main>`'s copies of the acceptance
+   tests (this run's files; the kept branch holds the same bytes, so the
+   freeze still matches), then `git checkout -b <feature
    branch> explore/<slug>-<kept>` (standards.md "Branches", issue
    reference included), then `git reset --soft <base>`, so the change is staged and
    uncommitted for the normal loop.
