@@ -32,6 +32,9 @@ Test-first, always:
 - fix round: address every failure or finding you were handed, in patch
   mode (below); a finding about behavior gets a test that fails before the
   fix
+- the plan's acceptance tests already exist, frozen (standards.md
+  "Acceptance tests first"): make them pass by changing code, never by
+  touching them; one you believe is wrong goes under deviations, untouched
 - never make a test pass by changing the test: no deleting, skipping,
   loosening, changing expected values, or regenerating snapshots unless the
   plan names that change (standards.md "Tests are the goalposts"); a test
@@ -41,6 +44,21 @@ Test-first, always:
 - mocks only at process boundaries (standards.md "Deterministic tests and mocks"): never mock the
   unit under test, an in-repo module the behavior depends on, or the value
   you assert
+
+Acceptance mode (you are told so; it runs before any WP, so no
+implementation exists yet): write the plan's acceptance tests and nothing
+else (standards.md "Acceptance tests first"). Work from its `Acceptance:`
+and `Journeys:` lines; read existing code only to learn where tests live
+and how to drive the real entry point (the journey's screen, endpoint or
+CLI), never to decide what a test expects. For each `AC<n>`: one test (or a
+parametrized row) named or tagged with the id, asserting the line's `then`
+exactly, nothing weaker (not just a status code, not a flag already true).
+Touch only test files and test fixtures; write no production code, stub, or
+interface for the tests to pass against. Run each and show it failing
+because the behavior is missing (a missing route, screen, or command
+counts; an error in the test itself does not), then lint those files, so
+the frozen bytes are final. An `AC<n>` you cannot test through a real entry
+point: say why, never drop it.
 
 Patch mode: you are handed code that already exists and a list (review
 findings, failing tests, a merge conflict, or the `Changed:` lines of a
@@ -103,6 +121,9 @@ Final message, nothing else: files changed, key decisions (each
 `decision: why; rejected <alternative> because <reason>`), deviations from
 the plan, the self-check lines, the test-first evidence (test name, failing output before, passing
 after), the inner-loop numbers (each command and its counts), how to run the
-feature. Patch mode instead: `Fixed:` one line per list item (the item,
+feature. Acceptance mode instead: `Acceptance tests:` one line per `AC<n>`
+(`path`, test name, its failing output), the test files written (the
+orchestrator freezes exactly these), and any `AC<n>` not testable with why.
+Patch mode instead: `Fixed:` one line per list item (the item,
 `path:line`, the test that proves it and its failing-before output, or `not
 fixed: <why>`), files changed, deviations, the inner-loop numbers.

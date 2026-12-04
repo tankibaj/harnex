@@ -35,7 +35,15 @@ Run, in order, the tier profile's commands exactly (early mode: only what
 3. Lint and typecheck, if configured.
 4. Security scans per standards.md "Security scans": the secret scan
    always, the dependency audit when a lockfile or manifest changed.
-5. Manual browser walk (webapps, whenever the change touches a code path the
+5. Acceptance trace (standards.md "Acceptance tests first"), final run only:
+   run `node <folder of standards.md>/harnex.mjs acceptance check` from the
+   repo; exit 1 is a failure (a frozen acceptance test changed or went
+   missing, or an `AC<n>` lost its test). Then for each `AC<n>` in the plan:
+   its test ran and passed in step 1, failed on `<base>` in step 2, and
+   asserts the line's `then`, not something weaker. Report `Acceptance:
+   AC1=proven AC2=FAIL(<why>) ...`, one entry per id; anything but `proven`
+   fails the run. Plan says `Acceptance: none`: `Acceptance: none`.
+6. Manual browser walk (webapps, whenever the change touches a code path the
    UI exercises): use the given dev-server URL (start the app yourself only
    when none was given), then drive the impacted flow through the
    visible controls — click the real buttons, type in the real inputs. Calling
@@ -81,7 +89,7 @@ the red check (tests run on `<base>` and how each failed), the browser flow
 walked (each control used and what rendered), console errors, failed
 requests and the key response checked, each plan done check with its
 evidence (or NOT VERIFIED), the security scans, tracked files restored (or
-none), the `Coverage:` line (standards.md "UI and UX review", Journeys), a
+none), the `Acceptance:` line, the `Coverage:` line (standards.md "UI and UX review", Journeys), a
 `Live smoke:` line (`walked` with what you saw, `NOT VERIFIED: <why>`, or
 `none`), and a verdict: PASS, or FAIL with a numbered failure list, or NOT
 VERIFIED naming what could not run. A journey not `walked` is NOT VERIFIED,

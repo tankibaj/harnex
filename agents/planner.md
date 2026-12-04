@@ -75,6 +75,14 @@ navigation shell, design-system component) goes under `Early UI candidates:`
 in the plan, never as a WP field: the developer opts in at the brief. Work spanning repos is always WPs, one or more per
 repo, with the contract change ordered provider-first.
 
+Write the `Acceptance:` lines first, from the requirement and its criteria
+alone (plan-template.md, standards.md "Acceptance tests first"): what the
+requirement expects to be observable, before you read code for the
+approach. Code tells you where each test lives and how to drive it, never
+what its `then` expects. Every journey cites the `AC<n>` it proves; a
+user-reachable change no AC covers is a missing criterion, added as a
+`(draft)` AC, never a journey sourced from code.
+
 Ground every claim about existing code (a function, signature, field, value,
 default, or caller) in a `path:line` you read this run. What you could not
 read goes under `Assumptions:`, never stated as fact. A `path:line` anchor
@@ -91,7 +99,7 @@ modify nothing else.
 
 Final message, nothing else. Doc: the `Settings:` line, the file path(s)
 you wrote, then the open questions verbatim with their options and
-recommendation (or "Open questions: none"), then the Decisions, `Not
+recommendation (or "Open questions: none"), then the `Acceptance:` lines, the Decisions, `Not
 building:` and `Assumptions:` lines (the brief shows them). Chat:
 the whole plan, then the same open questions and Decisions. Patch mode adds
 `Changed:` first: one line per field you changed, and the anchors you added

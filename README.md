@@ -16,6 +16,7 @@ nothing. Any language, any stack. Claude Code, Codex, OpenCode.
 | The PR is too big to review | One purpose per PR; work over ~400 lines is split before coding |
 | The plan is too big to read | A few lines in chat; ~40 lines (max 60) when risky |
 | It codes for my laptop | Your repo's own test, build and run commands, not a guess |
+| The tests pass, the feature doesn't | Acceptance tests are written from your approved criteria before any code, then locked; a gap or a test bent to fit the code fails the gate |
 
 ## Install
 
@@ -73,7 +74,8 @@ flowchart TD
   ask["Your goal, or an issue URL"] --> plan["Plan: /harnex quick or /harnex<br/>settings from the change"]
   plan --> brief["Brief: Goal · Plan · Risk<br/>you approve or refine"]
   brief -- "refine" --> plan
-  brief -- "looks good" --> build["1 · Implementers, one per work package, in parallel:<br/>failing test, then code, own tests"]
+  brief -- "looks good" --> acc["0 · Acceptance tests from the approved criteria,<br/>failing, then locked"]
+  acc --> build["1 · Implementers, one per work package, in parallel:<br/>failing test, then code, own tests"]
   build --> wp["2 · Each work package: one fresh review<br/>(risky foundation: cheap validation too)"]
   wp --> check["3 · Merged change: gate review,<br/>then the validator once on the final code"]
   check --> ui["4 · UI reviewer last, if the UI changed"]
@@ -97,6 +99,7 @@ reviewer for auth, schema, security, CI, dependencies or a public API; UI review
 
 - **Any stack:** commands come from your repo (README, CLAUDE.md/AGENTS.md, CI, package scripts). Pin them in `.harnex/tiers.md` if you like ([tiers](skills/harnex/tiers/README.md)).
 - **Empty repo:** with no code yet, `/harnex` first asks the founding decisions (stack, storage, how it runs, test tooling, what is not built), hands them to the planner as settled, and builds the skeleton first. Never `/harnex quick`.
+- **Requirements first:** the brief shows each acceptance criterion with the result it expects. Those tests are written from the plan before any code, fail first, and are frozen; the validator and the pre-PR gate fail a criterion with no passing test or a frozen test that changed.
 - **Clean start:** uncommitted changes to tracked files would end up in the diff, so harnex asks before it starts: stop and commit or stash, or count them as part of the change.
 - **Timings:** the `/harnex` report ends with the time each phase took and how long it waited for you.
 - **Any run target:** localhost, `docker compose up`, a local cluster; whatever the repo says.

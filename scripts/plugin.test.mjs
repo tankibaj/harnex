@@ -246,8 +246,23 @@ test('the run never sweeps the developer\'s staged or modified files into the ch
   assert.ok(skill.includes('--porcelain --untracked-files=no'), 'clean-start command');
   const step2 = skill.slice(skill.indexOf('2. **Implement**'), skill.indexOf('3. **Gate review**'));
   const wip = step2.match(/commit\s+-qm\s+"wip[^"]*"[^`]*`/g) || [];
-  assert.equal(wip.length, 2, 'both wip commits found');
+  assert.equal(wip.length, 3, 'every wip commit found (acceptance tests, WPs, WP fixes)');
   for (const c of wip) assert.match(c, /--\s+<[^>]+>`$/, `${c} names its files`);
+});
+
+test('acceptance tests come from the plan, are frozen before any code, and every gate checks them', () => {
+  // Journey tests written from what was built all passed and hid the gaps in the requirement.
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const skill = read('skills/harnex/SKILL.md');
+  const step2 = skill.slice(skill.indexOf('2. **Implement**'), skill.indexOf('3. **Gate review**'));
+  assert.ok(step2.indexOf('acceptance freeze') < step2.indexOf('**b. Spawn'), 'frozen before the WP implementers');
+  assert.match(skill.slice(skill.indexOf('## Quick'), skill.indexOf('## /harnex')), /acceptance freeze[\s\S]*then the\s+change/);
+  assert.match(read('agents/validator.md'), /harnex\.mjs acceptance check/);
+  assert.match(read('skills/harnex/report.md'), /harnex\.mjs acceptance check/);
+  assert.match(read('agents/implementer.md'), /Acceptance mode/);
+  const template = read('skills/harnex/plan-template.md');
+  assert.match(template, /`Acceptance:`/);
+  assert.doesNotMatch(template, /src: <[^>]*\bcode\b/, 'a journey is never sourced from the code');
 });
 
 test('/harnex steps 1 and 2 are lettered sub-steps, not one paragraph each', () => {

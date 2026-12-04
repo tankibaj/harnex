@@ -12,6 +12,7 @@ Flow: <quick | harnex> (<one-line reason: the risk area, if any>)
 Plan: <chat | doc> · Tier: <impacted | full> · Reviewer: <sonnet | default> · UI: <yes | no>
 Goal: <1–2 sentences: what changes and why, from the requirement>
 Early UI review: <off (candidates: WP1) | on (WP1)>   (only when the plan has candidates)
+Acceptance: <AC1 expected result in a few words, AC2... (draft ones marked), or none>
 Journeys: <J1 name, J2 name... what a user can do end to end (`ui` or `no-ui`), or none>
 Live smoke: <the headline action run for real, and the effect asserted | waived | none: <reason>>
 Plan:
@@ -31,6 +32,10 @@ Unconfirmed: <each plan assumption the grounding check did not confirm>   (only 
 - **Journeys** are the plan's `Journeys:` ids with a few words each: the
   list every gate must walk. Approving the brief approves that coverage; a
   missing journey is the cheapest thing to catch here.
+- **Acceptance** is the plan's `Acceptance:` lines, each as its `then` in a
+  few words: what the tests will expect, written from the requirement and
+  frozen before any code. Approving the brief approves those expectations;
+  a wrong one is cheapest to fix here, not after the code makes it pass.
 - **Settings line** per SKILL.md "Settings"; never ask for it.
 - **Live smoke** is the plan's `Live smoke:` line, shown so the developer
   sees the one real-world proof the gates will run. Only the developer's
