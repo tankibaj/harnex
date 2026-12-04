@@ -35,7 +35,7 @@ Directly under the H1: `**Status:** Draft | **Owner:** harnex | **Updated:**
   outcome the requirement states (a bug: its expected result), ids `AC1`,
   `AC2`...: `AC<n> | <the criterion, verbatim> (src: <issue | text | draft>) |
   given <state>, when <action>, then <observable result> | test: <path (new)>
-  <name carrying AC<n>> | <J<n> | no journey>`. Write these from the
+  <name carrying AC<n>> (multi-repo: `<repo>:<path>`) | <J<n> | no journey>`. Write these from the
   requirement before you read code for the approach; the `then` is what the
   requirement expects, never what the code does today. The acceptance tests
   are written from these lines and frozen before any code (standards.md

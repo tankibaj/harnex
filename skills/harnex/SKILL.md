@@ -125,7 +125,8 @@ overrides it.
 
 **Run start**, both flows, before the plan: `node <this skill's
 folder>/harnex.mjs untracked save` (the baseline Completion compares
-against); `/harnex` also runs `stamp --reset run start` (report.md "Timings"), so
+against) and `node <this skill's folder>/harnex.mjs acceptance clear` (an
+earlier run's frozen tests are never checked against this one); `/harnex` also runs `stamp --reset run start` (report.md "Timings"), so
 an earlier run's lines never mix in. One run per checkout at a time: the
 timings file and the untracked baseline are one file each. Run every
 `harnex.mjs` command from the target repo, by the script's absolute path: never
@@ -262,10 +263,12 @@ answer, so you ask before the planner:
      there as `<start>`. Then the **acceptance tests**, before any WP
      (standards.md "Acceptance tests first"; skip on `Acceptance: none`):
      spawn one fresh `harnex:implementer` in acceptance mode per repo, with
-     the plan (path, or the chat plan verbatim) and no WP doc. It writes only test
-     files and returns them failing. Freeze them from that repo: `node <this
+     the plan (path, or the chat plan verbatim), the `AC<n>` ids whose tests
+     live in that repo, and no WP doc. It writes only test files and returns
+     them failing. Freeze them from that repo with those ids: `node <this
      skill's folder>/harnex.mjs acceptance freeze <AC ids> <test files>`; exit
      1 prints the ids with no test, which go back to that implementer once.
+     A sequence freezes, per change, only the ids that change delivers.
      Commit them (`git add -- <files>`, `git commit -qm "wip: acceptance
      tests" -- <files>`) so every WP worktree holds them.
    - **b. Spawn.** Input: the plan (path, or the chat plan verbatim) and its

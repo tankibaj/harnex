@@ -342,3 +342,27 @@ test('acceptance: needs a mode, ids and files', () => {
   assert.equal(run(['acceptance', 'freeze', 'AC1'], { cwd: dir }).status, 1);
   assert.match(run(['acceptance', 'freeze', 'AC1', 'nope.js'], { cwd: dir }).stderr, /not found/);
 });
+
+test('acceptance: a freeze is shared with the repo\'s worktrees, and clear drops it', () => {
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, 'a.test.js'), "test('AC1 adds', () => {});\n");
+  execFileSync('git', ['add', 'a.test.js'], { cwd: dir });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'wip'], { cwd: dir });
+  assert.equal(run(['acceptance', 'freeze', 'AC1', 'a.test.js'], { cwd: dir }).status, 0);
+  const wt = path.join(tmp(), 'wt');
+  execFileSync('git', ['worktree', 'add', '-q', '--detach', wt], { cwd: dir });
+  const inWt = run(['acceptance', 'check'], { cwd: wt });
+  assert.equal(inWt.status, 0, inWt.stderr);
+  assert.equal(run(['acceptance', 'clear'], { cwd: dir }).status, 0);
+  assert.match(run(['acceptance', 'check'], { cwd: dir }).stderr, /nothing frozen/);
+  assert.equal(run(['acceptance', 'clear'], { cwd: dir }).status, 0, 'clear with nothing frozen is fine');
+});
+
+test('acceptance: freeze refuses files outside the repo and directories', () => {
+  const dir = repo();
+  const outside = path.join(tmp(), 'x.test.js');
+  fs.writeFileSync(outside, 'AC1\n');
+  assert.match(run(['acceptance', 'freeze', 'AC1', outside], { cwd: dir }).stderr, /outside the repo/);
+  fs.mkdirSync(path.join(dir, 'tests'));
+  assert.match(run(['acceptance', 'freeze', 'AC1', 'tests'], { cwd: dir }).stderr, /not found/);
+});

@@ -13,6 +13,7 @@
 //   node harnex.mjs coverage <ids> <line>     check a `Coverage:` line walked every journey id (J1,J2); exit 1 on gaps
 //   node harnex.mjs acceptance freeze <ids> <files...>  lock the acceptance tests written before the code (AC1,AC2)
 //   node harnex.mjs acceptance check          exit 1 when a frozen test changed or went missing, or an AC lost its test
+//   node harnex.mjs acceptance clear          drop an earlier run's freeze (run start)
 //   node harnex.mjs note <iid> <project> <file>  post <file> as a non-resolvable GitLab MR note (glab has no body-file flag)
 //
 // record never fails the caller: metrics are passive.
@@ -204,27 +205,37 @@ function coverage([ids, ...line]) {
 // word or number (`AC3`, `test_ac3_rejects`; never `AC30` or `PAC3`),
 // then stores each file's SHA-256 in .git/harnex-acceptance.json. `check`
 // prints `<file> changed`, `<file> missing` and `AC<n> missing` lines and exits 1
-// on any. Paths are kept relative to the repo top, so check runs from anywhere in it.
+// on any. Paths are kept relative to the repo top, and the file sits in the
+// common git dir, so check runs from anywhere in the repo or any of its worktrees
+// (a WP or explore worktree holds the same tests at the same paths). `clear`
+// drops an earlier run's freeze, so its files are never checked against this run.
 function acceptance([mode, ids, ...files]) {
   const top = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { encoding: 'utf8' }).trim();
-  const saved = path.join(gitDir, 'harnex-acceptance.json');
+  const common = execFileSync('git', ['rev-parse', '--git-common-dir'], { encoding: 'utf8' }).trim();
+  const saved = path.join(path.resolve(common), 'harnex-acceptance.json');
+  if (mode === 'clear') return fs.rmSync(saved, { force: true });
   const hash = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(top, f))).digest('hex');
-  const missingIds = (want, present) => want.filter((id) => !present.some((f) => new RegExp(`(?<![A-Za-z0-9])${id}(?![0-9])`, 'i').test(fs.readFileSync(path.join(top, f), 'utf8'))));
+  const missingIds = (want, present) => {
+    const texts = present.map((f) => fs.readFileSync(path.join(top, f), 'utf8'));
+    return want.filter((id) => !texts.some((t) => new RegExp(`(?<![A-Za-z0-9])${id}(?![0-9])`, 'i').test(t)));
+  };
   if (mode === 'freeze') {
     const want = (ids ?? '').split(',').map((id) => id.trim().toUpperCase()).filter(Boolean);
     if (!want.length || !files.length) throw new Error('acceptance freeze needs <AC1,AC2,...> <test files...>');
     const bad = want.filter((id) => !/^AC\d+$/.test(id));
     if (bad.length) throw new Error(`not an acceptance id: ${bad.join(', ')}`);
     const rel = files.map((f) => path.relative(top, path.resolve(f)).split(path.sep).join('/'));
-    for (const f of rel) if (!fs.existsSync(path.join(top, f))) throw new Error(`${f} not found`);
+    for (const f of rel) {
+      if (f.startsWith('../') || path.isAbsolute(f)) throw new Error(`${f} is outside the repo`);
+      if (!fs.statSync(path.join(top, f), { throwIfNoEntry: false })?.isFile()) throw new Error(`${f} not found`);
+    }
     const gaps = missingIds(want, rel);
     for (const id of gaps) console.log(`${id} missing`);
     if (gaps.length) return void (process.exitCode = 1);
     fs.writeFileSync(saved, `${JSON.stringify({ ids: want, files: Object.fromEntries(rel.map((f) => [f, hash(f)])) }, null, 2)}\n`);
     return console.log(`frozen ${rel.length} file(s), ${want.length} criteria`);
   }
-  if (mode !== 'check') throw new Error('acceptance needs freeze or check');
+  if (mode !== 'check') throw new Error('acceptance needs freeze, check or clear');
   if (!fs.existsSync(saved)) throw new Error('nothing frozen: run `acceptance freeze` once the acceptance tests fail on the unchanged code');
   const frozen = JSON.parse(fs.readFileSync(saved, 'utf8'));
   const gaps = [];
@@ -268,7 +279,7 @@ try {
   else if (cmd === 'acceptance') acceptance(args);
   else if (cmd === 'note') note(args);
   else {
-    console.error('usage: harnex.mjs stamp [--reset] <label> | timings | record <json> | key <url> | base <ref> <dir> | clean <dir> | untracked save|new | coverage <ids> <line> | acceptance freeze <ids> <files...> | acceptance check | note <iid> <project> <file>');
+    console.error('usage: harnex.mjs stamp [--reset] <label> | timings | record <json> | key <url> | base <ref> <dir> | clean <dir> | untracked save|new | coverage <ids> <line> | acceptance freeze <ids> <files...> | acceptance check | acceptance clear | note <iid> <project> <file>');
     process.exitCode = 2;
   }
 } catch (e) {

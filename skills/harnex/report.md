@@ -81,8 +81,9 @@ already proved. On Quick, you are the validator and the chat plan is the
 plan: rows 2, 3, 5, and 6 come from your own test and scan output and the
 fresh reviewer. On either flow, row 7 is n/a only when no risk area is
 touched, row 8 only when no UI is touched.
-- First run `node <this skill's folder>/harnex.mjs acceptance check` from
-  each target repo (fixes after the validator, UI fixes included, could
+- First, unless the plan says `Acceptance: none`, run `node <this skill's
+  folder>/harnex.mjs acceptance check` from each target repo that froze
+  acceptance tests (fixes after the validator, UI fixes included, could
   have touched a frozen test). Exit 1 fails rows 1 and 3: back to "Review
   loop", never a WARN to accept. A requirement without an acceptance test,
   or a test changed to fit the code, never reaches the PR.
